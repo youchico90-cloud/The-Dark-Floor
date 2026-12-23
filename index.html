@@ -8,8 +8,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#000000">
     <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
     <title>Anomaly Corridor - Horror Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500&family=Rubik+Wet+Paint&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,8 +24,27 @@
         <p class="rot-sub">Поверните телефон горизонтально<br>Rotate your phone to landscape</p>
     </div>
 
+    <!-- ЗАСТАВКА / SPLASH SCREEN -->
+    <div id="splash-screen" role="status" aria-live="polite">
+        <div class="splash-scrim" aria-hidden="true"></div>
+        <div class="splash-bottom">
+            <div class="splash-progress-wrap" id="splash-progress-wrap">
+                <div class="splash-status-row">
+                    <span id="splash-status">ЖҮКТЕЛУДЕ...</span>
+                    <span id="splash-pct">0%</span>
+                </div>
+                <div id="splash-bar"><div id="splash-fill"></div></div>
+            </div>
+            <div id="splash-error" role="alert">
+                <div class="splash-error-title" data-i18n="splash.errorTitle">ЖҮКТЕУ ҚАТЕСІ</div>
+                <p id="splash-error-msg" data-i18n="splash.errorMsg">Ойын файлдары жүктелмеді. Интернетті тексеріп, бетті жаңартыңыз.</p>
+                <button type="button" class="menu-btn splash-reload-btn" id="splash-reload-btn" data-i18n="splash.reload" onclick="location.reload()">Қайта жүктеу</button>
+            </div>
+        </div>
+    </div>
+
     <!-- БАС МЕНЮ -->
-    <div id="main-menu">
+    <div id="main-menu" style="display: none;">
         <h1 class="game-title">Anomaly Corridor</h1>
         <p class="menu-progress" id="menu-progress">Ашылған аномалиялар: 0 / 40</p>
         <button class="menu-btn" onclick="startGame()" data-i18n="menu.start" disabled>Бастау</button>
@@ -29,26 +52,44 @@
         <button class="menu-btn" onclick="openInstructions()" data-i18n="menu.instructions" disabled>Нұсқаулық</button>
         <button class="menu-btn" onclick="openSettings()" data-i18n="menu.settings" disabled>Параметрлер</button>
         <button class="menu-btn" id="lang-btn" onclick="cycleLanguage()" disabled>Тіл: Қазақша</button>
+        <button class="menu-btn" onclick="openCredits('menu')" data-i18n="menu.credits" disabled>Авторлар</button>
     </div>
 
     <!-- КЕЙІПКЕР ТАҢДАУ ТЕРЕЗЕСІ -->
     <div id="character-modal">
-        <h2 data-i18n="char.title">КЕЙІПКЕР</h2>
-        <div class="char-controls-row">
-            <button type="button" class="char-nav-btn" id="char-prev-btn" onclick="prevCharacter()" data-i18n-label="char.prev" aria-label="Алдыңғы кейіпкер">◀</button>
+        <div class="char-header">
+            <h2 data-i18n="char.title">КЕЙІПКЕР</h2>
+            <p class="char-subtitle" id="char-subtitle">АНОМАЛИЯ КӨРІНІСІ // КЕЙІПКЕР ТАҢДАУ</p>
+        </div>
+
+        <div class="char-layout">
+            <div class="char-grid-panel">
+                <div id="char-grid" class="char-grid"></div>
+            </div>
+
+            <div class="char-divider" aria-hidden="true"></div>
+
             <div id="char-preview-wrap">
                 <canvas id="char-preview-canvas"></canvas>
                 <div id="char-empty-label" data-i18n="char.invisible">Көрінбейді</div>
             </div>
-            <button type="button" class="char-nav-btn" id="char-next-btn" onclick="nextCharacter()" data-i18n-label="char.next" aria-label="Келесі кейіпкер">▶</button>
+
+            <div class="char-info-panel">
+                <div class="char-info-head">
+                    <div id="char-name"></div>
+                </div>
+                <div class="char-info-body">
+                    <p id="char-desc"></p>
+                    <div id="char-status"></div>
+                    <button type="button" class="menu-btn" id="char-select-btn" onclick="selectPreviewCharacter()">Таңдау</button>
+                </div>
+            </div>
         </div>
-        <div id="char-name"></div>
-        <p id="char-desc"></p>
-        <div id="char-status"></div>
-        <div class="char-btn-row">
-            <button type="button" class="menu-btn" id="char-select-btn" onclick="selectPreviewCharacter()">Таңдау</button>
-            <button type="button" class="menu-btn" id="char-back-btn" onclick="closeCharacterModal()" data-i18n="common.back">Артқа</button>
-        </div>
+
+        <button type="button" class="char-back-btn" id="char-back-btn" onclick="closeCharacterModal()">
+            <span class="char-back-arrow" aria-hidden="true">‹</span>
+            <span data-i18n="common.back">Артқа</span>
+        </button>
     </div>
 
     <!-- ЖЕҢІС ТЕРЕЗЕСІ -->
@@ -70,6 +111,7 @@
             </div>
         </div>
         <button class="menu-btn" onclick="restartGame()" data-i18n="victory.restart">Қайта бастау</button>
+        <button class="menu-btn" onclick="openCredits('replay')" data-i18n="victory.credits">Титрлар</button>
         <button class="menu-btn" onclick="goToMainMenu()" data-i18n="victory.menu">Мәзір</button>
     </div>
 
@@ -166,9 +208,9 @@
             <label for="show-fps" data-i18n="settings.showFps">FPS көрсету</label>
             <input type="checkbox" id="show-fps">
         </div>
-        <p id="quality-note" data-i18n="settings.qualityNote">Сапа өзгерісі бетті қайта жүктегенде қолданылады (ойын 0-этаптан басталады). URL-дағы ?q= параметрі болса, ол басым.</p>
-        <button id="quality-reload" class="menu-btn" style="display:none" onclick="location.reload()" data-i18n="settings.apply">Қолдану (қайта жүктеу)</button>
-        <button class="menu-btn" onclick="closeSettings()" data-i18n="common.back">Артқа</button>
+        <div class="settings-btn-row">
+            <button class="menu-btn" onclick="closeSettings()" data-i18n="common.back">Артқа</button>
+        </div>
     </div>
 
     <!-- НҰСҚАУЛЫҚ ТЕРЕЗЕСІ -->
@@ -193,9 +235,9 @@
             <div id="joystick-knob"></div>
         </div>
         <div id="mobile-actions">
-            <button type="button" class="mob-btn" id="mob-crouch"><span class="ico">⬇</span>ОТЫРУ</button>
-            <button type="button" class="mob-btn active" id="mob-flash"><span class="ico">🔦</span>ШАМ</button>
-            <button type="button" class="mob-btn" id="mob-sprint"><span class="ico">⚡</span>ЖҮГІРУ</button>
+            <button type="button" class="mob-btn" id="mob-crouch"><span class="ico">⬇</span><span class="mob-label" data-i18n="mob.crouch">ОТЫРУ</span></button>
+            <button type="button" class="mob-btn active" id="mob-flash"><span class="ico">🔦</span><span class="mob-label" data-i18n="mob.flash">ШАМ</span></button>
+            <button type="button" class="mob-btn" id="mob-sprint"><span class="ico">⚡</span><span class="mob-label" data-i18n="mob.sprint">ЖҮГІРУ</span></button>
         </div>
     </div>
 
@@ -208,8 +250,184 @@
     <div id="crosshair"></div>
     <div id="instructions" data-i18n="hud.controls">Жүру: WASD | Жүгіру: Shift | Отыру: Space | Фонарик: F</div>
 
+    <!-- КИНО ТҮРІНДЕГІ ТИТРЛАР / КОНЦОВКА -->
+    <div id="credits-overlay" role="dialog" aria-modal="true" aria-label="Credits">
+        <canvas id="credits-bg-canvas" aria-hidden="true"></canvas>
+        <div class="credits-dust" aria-hidden="true"></div>
+        <div class="credits-grain" aria-hidden="true"></div>
+        <div class="credits-vignette" aria-hidden="true"></div>
+        <div class="credits-frame" aria-hidden="true">
+            <span class="credits-corner tl"></span>
+            <span class="credits-corner tr"></span>
+            <span class="credits-corner bl"></span>
+            <span class="credits-corner br"></span>
+        </div>
+        <div class="credits-bar credits-bar-top" aria-hidden="true"></div>
+        <div class="credits-bar credits-bar-bottom" aria-hidden="true"></div>
+        <div id="credits-viewport">
+            <div id="credits-track"></div>
+        </div>
+        <button type="button" id="credits-skip-btn" data-i18n="credits.skip" onclick="event.stopPropagation(); closeCredits()">Өткізіп жіберу ▸</button>
+        <div id="credits-speed-hint">
+            <span class="credits-speed-dot" aria-hidden="true"></span>
+            <span id="credits-speed-text" data-i18n="credits.speedHint">Жылдамдату үшін экранды басып тұрыңыз (Space)</span>
+            <span class="credits-speed-badge" aria-hidden="true">4×</span>
+        </div>
+        <div id="credits-progress" aria-hidden="true"><div id="credits-progress-fill"></div></div>
+    </div>
+
     <script>
         (function () {
+            var splash = document.getElementById('splash-screen');
+            var splashProgressWrap = document.getElementById('splash-progress-wrap');
+            var splashStatus = document.getElementById('splash-status');
+            var splashFill = document.getElementById('splash-fill');
+            var splashPct = document.getElementById('splash-pct');
+            var splashError = document.getElementById('splash-error');
+            var mainMenu = document.getElementById('main-menu');
+
+            var targetPct = 0;
+            var displayPct = 0;
+            var failed = false;
+            var finished = false;
+            var currentStatusKey = 'splash.statusInit';
+            var currentStatusFallback = 'ИНИЦИАЛИЗАЦИЯ...';
+            var lerpRaf = null;
+            var lastLerpTime = performance.now();
+
+            function splashT(key, fallback) {
+                if (typeof t === 'function') {
+                    var val = t(key);
+                    if (val && val !== key) return val;
+                }
+                return fallback;
+            }
+
+            function setStatus(key, fallback) {
+                currentStatusKey = key;
+                currentStatusFallback = fallback;
+                if (splashStatus) splashStatus.textContent = splashT(key, fallback);
+            }
+
+            function setTargetPct(val) {
+                if (failed) return;
+                var clamped = Math.max(0, Math.min(100, val));
+                if (clamped > targetPct) targetPct = clamped;
+            }
+
+            function updateBarVisual(pct) {
+                if (splashFill) splashFill.style.width = pct.toFixed(2) + '%';
+                if (splashPct) splashPct.textContent = Math.round(pct) + '%';
+            }
+
+            function tickProgress(now) {
+                if (failed) {
+                    lerpRaf = null;
+                    return;
+                }
+                var dt = Math.min(0.05, Math.max(0.001, (now - lastLerpTime) / 1000));
+                lastLerpTime = now;
+
+                var diff = targetPct - displayPct;
+                if (diff > 0.05) {
+                    var speed = targetPct >= 100 ? 11.5 : 7.5;
+                    displayPct += diff * Math.min(1, dt * speed);
+                    if (targetPct - displayPct < 0.2) displayPct = targetPct;
+                    updateBarVisual(displayPct);
+                } else if (displayPct !== targetPct) {
+                    displayPct = targetPct;
+                    updateBarVisual(displayPct);
+                }
+
+                if (finished && displayPct >= 100) {
+                    lerpRaf = null;
+                    return;
+                }
+                lerpRaf = requestAnimationFrame(tickProgress);
+            }
+            lerpRaf = requestAnimationFrame(tickProgress);
+
+            function waitForBarComplete(maxWaitMs) {
+                return new Promise(function (resolve) {
+                    var start = performance.now();
+                    function check() {
+                        if (displayPct >= 99.8 || (performance.now() - start) >= (maxWaitMs || 1400)) {
+                            displayPct = 100;
+                            updateBarVisual(100);
+                            resolve();
+                            return;
+                        }
+                        requestAnimationFrame(check);
+                    }
+                    check();
+                });
+            }
+
+            function waitMs(ms) {
+                return new Promise(function (resolve) { setTimeout(resolve, ms); });
+            }
+
+            var wave1 = [
+                'lang.js',
+                { local: 'libs/three.min.js', cdn: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', required: true }
+            ];
+
+            var waves = [
+                [
+                    { local: 'libs/CopyShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js' },
+                    { local: 'libs/GammaCorrectionShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js' },
+                    { local: 'libs/VignetteShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/VignetteShader.js' },
+                    { local: 'libs/FilmShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FilmShader.js' },
+                    { local: 'libs/LuminosityHighPassShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js' },
+                    { local: 'libs/EffectComposer.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js' },
+                    'audio.js',
+                    'scares.js',
+                    'anomalies.js',
+                    { local: 'libs/GLTFLoader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js' },
+                    'character/buildGuardCharacter.js'
+                ],
+                [
+                    { local: 'libs/RenderPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js' },
+                    { local: 'libs/ShaderPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js' },
+                    { local: 'libs/UnrealBloomPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js' },
+                    { local: 'libs/FilmPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/FilmPass.js' },
+                    'character/state.js'
+                ],
+                [
+                    'character/guardTextures.js',
+                    'character/guardGlb.js',
+                    'character/characterSelection.js',
+                    'character/previewRenderer.js',
+                    'character/characterModal.js'
+                ],
+                ['character/boot.js'],
+                ['main/storage.js'],
+                ['main/state.js'],
+                [
+                    'main/threeUtils.js',
+                    'main/perf.js',
+                    'main/textures.js',
+                    'main/corridor.js',
+                    'main/playerBody.js',
+                    'main/controls.js',
+                    'main/ui.js',
+                    'main/gameFlow.js',
+                    'main/loop.js'
+                ],
+                ['main/boot.js'],
+                ['mobile.js', 'credits.js']
+            ];
+
+            var totalScripts = wave1.length;
+            for (var w = 0; w < waves.length; w++) totalScripts += waves[w].length;
+            var loadedScripts = 0;
+
+            function onScriptProgress() {
+                loadedScripts++;
+                var frac = totalScripts > 0 ? (loadedScripts / totalScripts) : 1;
+                setTargetPct(frac * 45);
+            }
+
             function loadOne(src) {
                 return new Promise(function (resolve, reject) {
                     var s = document.createElement('script');
@@ -221,57 +439,140 @@
                 });
             }
 
-            function loadScripts(list) {
-                return list.reduce(function (p, item) {
-                    return p.then(function () {
-                        if (typeof item === 'string') return loadOne(item);
-                        return loadOne(item.local).catch(function () {
-                            return loadOne(item.cdn);
-                        }).catch(function () {
-                            if (item.required) throw new Error(item.local);
-                        });
+            function loadItem(item) {
+                var p;
+                if (typeof item === 'string') {
+                    p = loadOne(item);
+                } else {
+                    p = loadOne(item.local).catch(function () {
+                        return loadOne(item.cdn);
+                    }).catch(function () {
+                        if (item.required) throw new Error(item.local);
                     });
-                }, Promise.resolve());
+                }
+                return p.then(onScriptProgress);
+            }
+
+            function loadWave(list) {
+                return Promise.all(list.map(loadItem));
             }
 
             function showLoadError() {
-                var menu = document.getElementById('main-menu');
-                if (!menu) return;
-                var msg = document.createElement('p');
-                msg.style.color = '#e00000';
-                msg.style.fontSize = '16px';
-                msg.style.margin = '12px 0';
-                msg.textContent = 'Ойын файлдары жүктелмеді. Интернетті тексеріп, бетті жаңартыңыз.';
-                menu.appendChild(msg);
+                failed = true;
+                if (lerpRaf !== null) {
+                    cancelAnimationFrame(lerpRaf);
+                    lerpRaf = null;
+                }
+                if (typeof applyLanguage === 'function') {
+                    try { applyLanguage(); } catch (e) {}
+                }
+                if (splashProgressWrap) splashProgressWrap.style.display = 'none';
+                if (splashError) splashError.style.display = 'flex';
+                if (splash) splash.classList.add('has-error');
             }
 
-            loadScripts([
-                'lang.js',
-                { local: 'libs/three.min.js', cdn: 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', required: true }
-            ]).then(function () {
+            function waitForTexturesWithTimeout() {
+                if (typeof ensureQualityTextures !== 'function') {
+                    setTargetPct(90);
+                    return Promise.resolve();
+                }
+                var texDone = false;
+                var timeoutId;
+                var p = Promise.resolve(ensureQualityTextures(function (loaded, total) {
+                    var frac = total > 0 ? Math.min(1, loaded / total) : 1;
+                    setTargetPct(65 + frac * 25);
+                })).catch(function () {});
+
+                var guard = new Promise(function (resolve) {
+                    timeoutId = setTimeout(function () {
+                        if (!texDone) setTargetPct(90);
+                        resolve();
+                    }, 4500);
+                });
+
+                return Promise.race([p, guard]).then(function () {
+                    texDone = true;
+                    clearTimeout(timeoutId);
+                    setTargetPct(90);
+                });
+            }
+
+            setStatus('splash.statusScripts', 'ОЙЫН МОДУЛЬДЕРІ ЖҮКТЕЛУДЕ...');
+
+            // 1-кезең (0% → 45%): скрипттерді жүктеу
+            loadWave(wave1).then(function () {
                 if (typeof THREE === 'undefined') throw new Error('THREE');
-                return loadScripts([
-                    { local: 'libs/CopyShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js' },
-                    { local: 'libs/GammaCorrectionShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/GammaCorrectionShader.js' },
-                    { local: 'libs/VignetteShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/VignetteShader.js' },
-                    { local: 'libs/FilmShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FilmShader.js' },
-                    { local: 'libs/EffectComposer.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js' },
-                    { local: 'libs/RenderPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js' },
-                    { local: 'libs/MaskPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/MaskPass.js' },
-                    { local: 'libs/ShaderPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js' },
-                    { local: 'libs/LuminosityHighPassShader.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js' },
-                    { local: 'libs/UnrealBloomPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js' },
-                    { local: 'libs/FilmPass.js', cdn: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/FilmPass.js' },
-                    'audio.js',
-                    'scares.js',
-                    'anomalies.js',
-                    'character.js',
-                    'main.js',
-                    'mobile.js'
-                ]);
+                if (typeof applyLanguage === 'function') {
+                    try { applyLanguage(); } catch (e) {}
+                }
+                setStatus(currentStatusKey, currentStatusFallback);
+                return waves.reduce(function (p, wave) {
+                    return p.then(function () {
+                        return loadWave(wave);
+                    });
+                }, Promise.resolve());
             }).then(function () {
+                // 2-кезең (45% → 65%): 3D сахнаны құру
+                setTargetPct(45);
+                setStatus('splash.statusScene', '3D ДӘЛІЗ ҚҰРЫЛУДА...');
+                return new Promise(function (resolve) { requestAnimationFrame(resolve); }).then(function () {
+                    if (typeof window.bootGameScene === 'function') {
+                        return window.bootGameScene(function (frac) {
+                            setTargetPct(45 + Math.max(0, Math.min(1, frac)) * 20);
+                        });
+                    }
+                    if (typeof loadDiscoveredAnomalies === 'function') loadDiscoveredAnomalies();
+                    if (typeof init === 'function') init();
+                });
+            }).then(function () {
+                // 3-кезең (65% → 90%): PBR және prop текстуралары (4с таймаут fallback-пен)
+                setTargetPct(65);
+                setStatus('splash.statusTextures', 'ТЕКСТУРАЛАР ЖҮКТЕЛУДЕ...');
+                return waitForTexturesWithTimeout().then(function () {
+                    if (typeof preloadGuardGlb === 'function') {
+                        return Promise.race([preloadGuardGlb(), waitMs(3500)]);
+                    }
+                });
+            }).then(function () {
+                // 4-кезең (90% → 100%): шейдерлерді компиляциялау және алғашқы кадрды рендерлеу
+                setTargetPct(90);
+                setStatus('splash.statusShaders', 'КӨЛЕҢКЕЛЕР МЕН ШЕЙДЕРЛЕР ДАЙЫНДАЛУДА...');
+                return new Promise(function (resolve) { requestAnimationFrame(resolve); }).then(function () {
+                    try {
+                        if (typeof renderer !== 'undefined' && renderer && typeof scene !== 'undefined' && scene && typeof camera !== 'undefined' && camera) {
+                            renderer.compile(scene, camera);
+                        }
+                    } catch (e) {}
+                    try { if (typeof updateAnomalyProgressUI === 'function') updateAnomalyProgressUI(); } catch (e) {}
+                    try { if (typeof updateMenuScene === 'function' && typeof inMenu !== 'undefined' && inMenu) updateMenuScene(performance.now() / 1000, 0); } catch (e) {}
+                    try { if (typeof renderSceneOnce === 'function') renderSceneOnce(); } catch (e) {}
+                    try { if (typeof syncRenderLoop === 'function') syncRenderLoop(); } catch (e) {}
+                    setTargetPct(100);
+                    setStatus('splash.statusReady', 'ДАЙЫН');
+                });
+            }).then(function () {
+                return waitForBarComplete(1400);
+            }).then(function () {
+                finished = true;
+                return waitMs(350);
+            }).then(function () {
+                if (typeof updateAnomalyProgressUI === 'function') {
+                    try { updateAnomalyProgressUI(); } catch (e) {}
+                }
+                if (mainMenu) mainMenu.style.display = 'flex';
                 var btns = document.querySelectorAll('#main-menu .menu-btn');
                 for (var i = 0; i < btns.length; i++) btns[i].disabled = false;
+                if (typeof syncRenderLoop === 'function') {
+                    try { syncRenderLoop(); } catch (e) {}
+                }
+                if (splash) {
+                    splash.style.pointerEvents = 'none';
+                    splash.classList.add('fade-out');
+                    setTimeout(function () {
+                        splash.style.display = 'none';
+                        splash.style.pointerEvents = 'none';
+                    }, 550);
+                }
             }).catch(showLoadError);
         })();
     </script>
