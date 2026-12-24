@@ -8,12 +8,15 @@ function isGameplayInputActive() {
         isModalVisible('victory-modal')) {
         return false;
     }
+    const creditsEl = document.getElementById('credits-overlay');
+    if (creditsEl && creditsEl.classList.contains('open')) return false;
     return true;
 }
 
 // --- acquirePointerLock.js ---
 function acquirePointerLock() {
     if (isMobile) return;
+    if (document.pointerLockElement === document.body) return;
     try {
         const res = document.body.requestPointerLock();
         if (res && typeof res.catch === 'function') {
@@ -228,6 +231,20 @@ function setupControls() {
     setupGraphicsSettings();
     setupMobileTouchControls();
 
+    const uiBlockSelector = 'button, input, select, #pause-menu, #settings-modal, #instructions-modal, #character-modal, #main-menu, #victory-modal, #splash-screen, #credits-overlay';
+
+    let isDragLooking = false;
+    let dragLookMoved = false;
+    let dragStartX = 0, dragStartY = 0;
+    let dragLastX = 0, dragLastY = 0;
+
+    const clearDragState = () => {
+        isDragLooking = false;
+        dragLookMoved = false;
+        window._isDragLooking = false;
+        window._dragLookMoved = false;
+    };
+
     document.addEventListener('pointerdown', unlockMenuAudio);
     document.addEventListener('touchend', unlockMenuAudio, { passive: true });
     document.addEventListener('keydown', unlockMenuAudio);
@@ -243,6 +260,7 @@ function setupControls() {
     window.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'mouse' && isMobile && !/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
             isMobile = false;
+            clearDragState();
             resetInput();
             if (gameStarted && !inMenu) setGameplayHudVisible(true);
             updateLockHint();
@@ -251,6 +269,7 @@ function setupControls() {
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            clearDragState();
             resetInput();
             if (gameStarted) pauseGame();
             syncRenderLoop();
@@ -277,17 +296,14 @@ function setupControls() {
         };
     }
 
-    let isDragLooking = false;
-    let dragLookMoved = false;
-    let dragStartX = 0, dragStartY = 0;
-    let dragLastX = 0, dragLastY = 0;
-
     document.addEventListener('mousedown', (e) => {
         if (isMobile || e.button !== 0 || !isGameplayInputActive()) return;
         if (document.pointerLockElement === document.body) return;
-        if (e.target && e.target.closest && e.target.closest('button, input, select, #pause-menu, #settings-modal, #instructions-modal, #character-modal, #main-menu, #victory-modal, #splash-screen')) return;
+        if (e.target && e.target.closest && e.target.closest(uiBlockSelector)) return;
         window._lockHintDismissed = true;
         updateLockHint();
+        isDragLooking = true;
+        window._isDragLooking = true;
         dragLookMoved = false;
         window._dragLookMoved = false;
         dragStartX = dragLastX = e.clientX;
@@ -295,21 +311,21 @@ function setupControls() {
     });
 
     window.addEventListener('mouseup', () => {
-        if (!isDragLooking) return;
+        if (!isDragLooking && !window._isDragLooking) return;
         isDragLooking = false;
         window._isDragLooking = false;
     });
 
     document.body.addEventListener('click', (e) => {
         if (!gameStarted || inMenu || isTransitioning || isMobile) return;
-        if (e.target && e.target.closest && e.target.closest('button, input, select, #pause-menu, #settings-modal, #instructions-modal, #character-modal, #main-menu, #victory-modal, #splash-screen')) return;
+        if (e.target && e.target.closest && e.target.closest(uiBlockSelector)) return;
         if (dragLookMoved || window._dragLookMoved) {
             dragLookMoved = false;
             window._dragLookMoved = false;
             return;
         }
         initAudio();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         acquirePointerLock();
     });
 
@@ -321,6 +337,8 @@ function setupControls() {
         if (document.pointerLockElement === document.body) {
             movementX = event.movementX || event.mozMovementX || 0;
             movementY = event.movementY || event.mozMovementY || 0;
+            // Браузердің кенет секіріс (spike) қатесін сүзу
+            if (Math.abs(movementX) > 300 || Math.abs(movementY) > 300) return;
         } else if (isDragLooking && window._isDragLooking) {
             movementX = event.clientX - dragLastX;
             movementY = event.clientY - dragLastY;
@@ -371,28 +389,37 @@ function setupControls() {
     document.addEventListener('pointerlockchange', () => {
         if (isMobile) return;
         pendingPause = false;
-        isDragLooking = false;
-        window._isDragLooking = false;
+        clearDragState();
+        window._lockHintDismissed = false;
         updateLockHint();
     });
 
     document.addEventListener('keydown', (e) => {
         if (e.repeat) return;
-        const setOpen = document.getElementById('settings-modal').style.display === 'flex';
-        const helpOpen = document.getElementById('instructions-modal').style.display === 'flex';
+        const setEl = document.getElementById('settings-modal');
+        const helpEl = document.getElementById('instructions-modal');
+        const setOpen = setEl && setEl.style.display === 'flex';
+        const helpOpen = helpEl && helpEl.style.display === 'flex';
         if (setOpen || helpOpen) return;
 
         if (e.code === 'KeyP') {
             if (gameStarted) pauseGame();
-            else if (document.getElementById('pause-menu').style.display === 'flex') resumeGame();
+            else {
+                const pm = document.getElementById('pause-menu');
+                if (pm && pm.style.display === 'flex') resumeGame();
+            }
         } else if (e.code === 'Escape' && !isMobile) {
             if (document.pointerLockElement === document.body) return;
             if (gameStarted && !inMenu && !isTransitioning) pauseGame();
-            else if (document.getElementById('pause-menu').style.display === 'flex') resumeGame();
+            else {
+                const pm = document.getElementById('pause-menu');
+                if (pm && pm.style.display === 'flex') resumeGame();
+            }
         }
     });
 
     window.addEventListener('blur', () => {
+        clearDragState();
         resetInput();
     });
 }
