@@ -954,14 +954,17 @@ function createWallDetails() {
     })();
     const socketGeo = markShared(new THREE.BoxGeometry(0.02, 0.12, 0.12));
     const socketMat = markShared(new THREE.MeshStandardMaterial({ map: socketTex, roughness: 0.75 }));
+    // ҚАТЕ ТҮЗЕТІЛДІ: ry/rz бұрулары BoxGeometry(0.02, 0.12, 0.12) розеткасын көлденең жатқызып,
+    // қабырғаға жартылай кіргізіп жіберген. Қабырғалар x = ±2, қалыңдығы 0.02 (жартысы 0.01),
+    // сондықтан px: ±1.99 қойғанда қабырғаға дәл жабысып, тесіктері сыртқа қарап тік тұрады.
     scene.add(makeInstanced(socketGeo, socketMat, [
-        { px: R - 0.005, py: 0.36, pz: 4.5, ry: faceY(R - 0.005), rz: Math.PI / 2 },
-        { px: L + 0.005, py: 0.36, pz: -11.5, ry: faceY(L + 0.005), rz: Math.PI / 2 }
+        { px: 1.99, py: 0.36, pz: 4.5 },
+        { px: -1.99, py: 0.36, pz: -11.5 }
     ], { noShadowCast: true, ignoreAnomaly: true }));
+    // ҚАТЕ ТҮЗЕТІЛДІ: rotation.y / rotation.z алынып тасталды — енді розетка қабырғаға кірмей,
+    // оң жақ қабырғаға (x = 2) дәл жабысып, тік орналасады.
     const farSocket = new THREE.Mesh(socketGeo, socketMat);
-    farSocket.position.set(R - 0.005, 0.36, -20.5);
-    farSocket.rotation.y = faceY(R - 0.005);
-    farSocket.rotation.z = Math.PI / 2;
+    farSocket.position.set(1.99, 0.36, -20.5);
     farSocket.userData.noShadowCast = true;
     scene.add(farSocket);
 
